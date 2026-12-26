@@ -1,0 +1,55 @@
+module.exports = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: "Require alt text on <img> elements in JSX",
+      category: "Accessibility",
+      recommended: true,
+      url: "https://github.com/YOURNAME/jsx-lint-rules#no-img-missing-alt",
+    },
+    fixable: "code",
+    schema: [],
+    messages: {
+      missing: 'JSX <img> is missing an "alt" attribute.',
+      empty: 'JSX <img> has an empty alt. Use alt="" only for decorative images.',
+    },
+  },
+
+  create(context) {
+    const sourceCode = context.getSourceCode();
+
+    return {
+      JSXOpeningElement(node) {
+        if (node.name.name !== "img") return;
+
+        const alt = node.attributes.find(
+          (attr) => attr.type === "JSXAttribute" && attr.name.name === "alt"
+        );
+
+        if (!alt) {
+          context.report({
+            node,
+            messageId: "missing",
+            fix(fixer) {
+              return fixer.insertTextAfter(
+                node.name,
+                ' alt=""'
+              );
+            },
+          });
+          return;
+        }
+
+        if (
+          alt.value &&
+          alt.value.type === "Literal" &&
+          alt.value.value === ""
+        ) {
+          context.report({ node: alt, messageId: "empty" });
+        }
+
+        void sourceCode;
+      },
+    };
+  },
+};
